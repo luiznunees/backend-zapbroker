@@ -1,4 +1,5 @@
 import 'dotenv/config';
+console.log(`JWT_SECRET: ${process.env.JWT_SECRET}`);
 import express from 'express';
 import { createServer } from 'http';
 import cors from 'cors';
@@ -25,6 +26,7 @@ import messageTemplatesRoutes from './routes/messageTemplates';
 import reportsRoutes from './routes/reports';
 import automationRoutes from './routes/automation';
 import chatwootRoutes from './routes/chatwootRoutes';
+import dashboardRoutes from './routes/dashboard';
 // import integrationsRoutes from './routes/integrations';
 // import cacheRoutes from './routes/cache';
 import { authMiddleware } from './middleware/auth';
@@ -50,20 +52,10 @@ if (!fs.existsSync(uploadDir)) {
 // CORS configurado de forma segura
 const corsOptions = {
   origin: function (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) {
-    const allowedOrigins = process.env.ALLOWED_ORIGINS?.split(',') || [
-      'http://localhost:3000',
-      'http://localhost:5173',
-      'https://localhost:3000'
-    ];
-
-    // Permitir requests sem origin (mobile apps, etc.)
-    if (!origin) return callback(null, true);
-
-    if (allowedOrigins.indexOf(origin) !== -1) {
-      callback(null, true);
-    } else {
-      callback(new Error('Não permitido pelo CORS'), false);
-    }
+    // Temporariamente permitir todas as origens para desenvolvimento local
+    // ATENÇÃO: NÃO USAR EM PRODUÇÃO!
+    console.log('CORS - Origin recebido (todas as origens permitidas para desenvolvimento):', origin);
+    callback(null, true); // Permite todas as origens
   },
   credentials: true,
   optionsSuccessStatus: 200
@@ -154,6 +146,7 @@ app.use('/api/templates', authMiddleware, messageTemplatesRoutes); // Message te
 app.use('/api/reports', authMiddleware, reportsRoutes); // Advanced reporting system
 app.use('/api/automation', authMiddleware, automationRoutes); // Automation and workflow system
 app.use('/api/chatwoot', authMiddleware, chatwootRoutes); // Chatwoot integration
+app.use('/api/dashboard', authMiddleware, dashboardRoutes); // Dashboard data
 // app.use('/api/integrations', integrationsRoutes); // External API integrations system
 // app.use('/api/cache', cacheRoutes); // Cache management and monitoring
 app.use('/api/media', authMiddleware, mediaRoutes); // Upload de arquivos de mídia
@@ -168,6 +161,24 @@ server.listen(PORT, () => {
   // Initialize alerts monitoring service
   initializeAlertsMonitoring();
 
-  // Initialize backup service
-  initializeBackupService();
-});
+  
+
+    
+
+  
+
+      // Initialize backup service
+
+  
+
+      initializeBackupService();
+
+  
+
+    });
+
+  
+
+    
+
+  

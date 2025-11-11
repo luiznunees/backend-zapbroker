@@ -180,6 +180,16 @@ export class ContactService {
       console.log('📝 ContactService.createContact - data recebido:', JSON.stringify(data, null, 2));
       const normalizedPhone = this.normalizePhone(data.telefone);
 
+      // Validar categoriaId se fornecido
+      if (data.categoriaId) {
+        const categoryExists = await prisma.category.findUnique({
+          where: { id: data.categoriaId }
+        });
+        if (!categoryExists) {
+          throw new Error(`Categoria com ID ${data.categoriaId} não encontrada.`);
+        }
+      }
+
       const newContact = await prisma.contact.create({
         data: {
           nome: data.nome,
@@ -217,6 +227,16 @@ export class ContactService {
       const existingContact = await prisma.contact.findFirst({ where });
       if (!existingContact) {
         throw new Error('Contato não encontrado');
+      }
+
+      // Validar categoriaId se fornecido
+      if (data.categoriaId) {
+        const categoryExists = await prisma.category.findUnique({
+          where: { id: data.categoriaId }
+        });
+        if (!categoryExists) {
+          throw new Error(`Categoria com ID ${data.categoriaId} não encontrada.`);
+        }
       }
 
       const updatedContact = await prisma.contact.update({

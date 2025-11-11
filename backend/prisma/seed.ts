@@ -16,7 +16,7 @@ async function main() {
       wahaApiKey: process.env.DEFAULT_WAHA_API_KEY || '',
       evolutionHost: process.env.DEFAULT_EVOLUTION_HOST || '',
       evolutionApiKey: process.env.DEFAULT_EVOLUTION_API_KEY || '',
-      companyName: process.env.DEFAULT_COMPANY_NAME || 'Astra Campaign',
+      companyName: process.env.DEFAULT_COMPANY_NAME || 'CanalDireto',
       pageTitle: process.env.DEFAULT_PAGE_TITLE || 'Sistema de Gestão de Contatos',
       logoUrl: process.env.DEFAULT_LOGO_URL || null,
       faviconUrl: process.env.DEFAULT_FAVICON_URL || null,
@@ -28,16 +28,16 @@ async function main() {
 
   // 2. Create default tenant
   const defaultTenant = await prisma.tenant.upsert({
-    where: { slug: 'astraonline1' },
+    where: { slug: 'canaldireto1' },
     update: {},
     create: {
-      slug: 'astraonline1',
-      name: 'Astraonline1',
+      slug: 'canaldireto1',
+      name: 'CanalDireto1',
       active: true,
     }
   });
 
-  console.log('✅ Default tenant created: Astraonline1');
+  console.log('✅ Default tenant created: CanalDireto1');
 
   // 3. Create quotas for default tenant
   const defaultQuotas = await prisma.tenantQuota.upsert({
@@ -71,7 +71,7 @@ async function main() {
   // 5. Create SUPERADMIN user
   const superAdminPassword = await bcrypt.hash('Admin123', 12);
   const superAdmin = await prisma.user.upsert({
-    where: { email: 'superadmin@astraonline.com.br' },
+    where: { email: 'superadmin@canaldireto.com.br' },
     update: {
       role: 'SUPERADMIN',
       tenantId: null,
@@ -79,7 +79,7 @@ async function main() {
     },
     create: {
       nome: 'Super Administrador',
-      email: 'superadmin@astraonline.com.br',
+      email: 'superadmin@canaldireto.com.br',
       senha: superAdminPassword,
       role: 'SUPERADMIN',
       tenantId: null,
@@ -87,12 +87,12 @@ async function main() {
     }
   });
 
-  console.log('✅ SUPERADMIN created: superadmin@astraonline.com.br');
+  console.log('✅ SUPERADMIN created: superadmin@canaldireto.com.br');
 
   // 6. Create default ADMIN user for the tenant
   const adminPassword = await bcrypt.hash('Admin123', 12);
   const defaultAdmin = await prisma.user.upsert({
-    where: { email: 'admin@astraonline.com.br' },
+    where: { email: 'admin@canaldireto.com.br' },
     update: {
       role: 'ADMIN',
       tenantId: defaultTenant.id,
@@ -100,7 +100,7 @@ async function main() {
     },
     create: {
       nome: 'Administrador',
-      email: 'admin@astraonline.com.br',
+      email: 'admin@canaldireto.com.br',
       senha: adminPassword,
       role: 'ADMIN',
       tenantId: defaultTenant.id,
@@ -108,7 +108,7 @@ async function main() {
     }
   });
 
-  console.log('✅ Default ADMIN created: admin@astraonline.com.br');
+  console.log('✅ Default ADMIN created: admin@canaldireto.com.br');
 
   // 6.1. Create UserTenant associations
   await prisma.userTenant.upsert({
@@ -183,8 +183,8 @@ async function main() {
   console.log('🎉 Default setup completed successfully!');
   console.log('📋 Summary:');
   console.log(`   - Default Tenant: ${defaultTenant.slug} (${defaultTenant.name})`);
-  console.log(`   - SUPERADMIN: superadmin@astraonline.com.br / Admin123`);
-  console.log(`   - Default ADMIN: admin@astraonline.com.br / Admin123`);
+  console.log(`   - SUPERADMIN: superadmin@canaldireto.com.br / Admin123`);
+  console.log(`   - Default ADMIN: admin@canaldireto.com.br / Admin123`);
   console.log(`   - Global Settings: Created`);
 }
 

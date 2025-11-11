@@ -10,6 +10,9 @@ import {
   deleteUser,
   getAvailableTenants,
   getUserStats,
+  getProfile,
+  updateProfile,
+  changePassword,
   usersValidators
 } from '../controllers/usersController';
 
@@ -17,6 +20,15 @@ const router = Router();
 
 // Apply authentication middleware to all routes
 router.use(authMiddleware);
+
+// Get user profile
+router.get('/profile', getProfile);
+
+// Update user profile
+router.put('/profile', usersValidators.updateProfile, updateProfile);
+
+// Change user password
+router.patch('/change-password', usersValidators.changePassword, changePassword);
 
 // Get user statistics (for dashboard)
 router.get('/stats', getUserStats);

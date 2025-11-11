@@ -106,6 +106,44 @@ export const usersValidators = {
       .optional()
       .isUUID()
       .withMessage('TenantId deve ser um UUID válido')
+  ],
+  updateProfile: [ // Nova validação para updateProfile
+    body('nome')
+      .optional()
+      .isLength({ min: 2 })
+      .withMessage('Nome deve ter pelo menos 2 caracteres')
+      .trim(),
+    body('email')
+      .optional()
+      .isEmail()
+      .withMessage('E-mail inválido')
+      .normalizeEmail(),
+    body('timezone')
+      .optional()
+      .isString()
+      .withMessage('Fuso horário inválido'),
+    body('language')
+      .optional()
+      .isString()
+      .withMessage('Idioma inválido'),
+    body('notificationPreferences')
+      .optional()
+      .isObject()
+      .withMessage('Preferências de notificação inválidas'),
+    body('defaultMessageDelay')
+      .optional()
+      .isInt({ min: 0, max: 300 })
+      .withMessage('Atraso padrão deve ser um número entre 0 e 300'),
+  ],
+  changePassword: [ // Nova validação para changePassword
+    body('currentPassword')
+      .isLength({ min: 6 })
+      .withMessage('Senha atual deve ter pelo menos 6 caracteres'),
+    body('newPassword')
+      .isLength({ min: 6 })
+      .withMessage('Nova senha deve ter pelo menos 6 caracteres')
+      .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/)
+      .withMessage('Nova senha deve conter pelo menos uma letra minúscula, uma maiúscula e um número'),
   ]
 };
 
@@ -829,5 +867,134 @@ export const getUserStats = async (req: AuthenticatedRequest, res: Response): Pr
       success: false,
       message: 'Erro interno do servidor'
     });
+  }
+};
+
+// Get user profile
+export const getProfile = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: req.user?.id },
+      select: {
+        id: true,
+        nome: true,
+        email: true,
+        role: true,
+        ativo: true,
+        tenantId: true,
+        ultimoLogin: true,
+        criadoEm: true,
+        atualizadoEm: true,
+        // Adicionar campos de configuração do SaaS aqui, se existirem no modelo Prisma
+        timezone: true,
+        language: true,
+        notificationPreferences: true, // Assumindo que é um JSON ou tipo similar
+        defaultMessageDelay: true,
+      },
+    });
+
+    if (!user) {
+      res.status(404).json({ success: false, message: 'Perfil do usuário não encontrado.' });
+      return;
+    }
+
+    res.json({ success: true, data: user });
+  } catch (error) {
+    console.error('Erro ao buscar perfil do usuário:', error);
+    res.status(500).json({ success: false, message: 'Erro interno do servidor.' });
+  }
+};
+
+// Update user profile
+export const updateProfile = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      res.status(400).json({ success: false, message: 'Dados inválidos', errors: errors.array() });
+      return;
+    }
+
+    const { nome, email, timezone, language, notificationPreferences, defaultMessageDelay } = req.body;
+
+    // Prevenir que o usuário altere seu próprio role ou tenantId através desta rota
+    const updateData: any = {};
+    if (nome !== undefined) updateData.nome = nome;
+    if (email !== undefined) updateData.email = email;
+    if (timezone !== undefined) updateData.timezone = timezone;
+    if (language !== undefined) updateData.language = language;
+    if (notificationPreferences !== undefined) updateData.notificationPreferences = notificationPreferences;
+    if (defaultMessageDelay !== undefined) updateData.defaultMessageDelay = defaultMessageDelay;
+
+    // Se o email for alterado, verificar unicidade
+    if (email && email !== req.user?.email) {
+      const existingUser = await prisma.user.findUnique({ where: { email } });
+      if (existingUser && existingUser.id !== req.user?.id) {
+        res.status(400).json({ success: false, message: 'Este e-mail já está em uso.' });
+        return;
+      }
+    }
+
+    const updatedUser = await prisma.user.update({
+      where: { id: req.user?.id },
+      data: updateData,
+      select: {
+        id: true,
+        nome: true,
+        email: true,
+        role: true,
+        ativo: true,
+        tenantId: true,
+        ultimoLogin: true,
+        criadoEm: true,
+        atualizadoEm: true,
+        timezone: true,
+        language: true,
+        notificationPreferences: true,
+        defaultMessageDelay: true,
+      },
+    });
+
+    res.json({ success: true, message: 'Perfil atualizado com sucesso!', data: updatedUser });
+  } catch (error) {
+    console.error('Erro ao atualizar perfil do usuário:', error);
+    res.status(500).json({ success: false, message: 'Erro interno do servidor.' });
+  }
+};
+
+// Change user password
+export const changePassword = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      res.status(400).json({ success: false, message: 'Dados inválidos', errors: errors.array() });
+      return;
+    }
+
+    const { currentPassword, newPassword } = req.body;
+
+    const user = await prisma.user.findUnique({ where: { id: req.user?.id } });
+
+    if (!user) {
+      res.status(404).json({ success: false, message: 'Usuário não encontrado.' });
+      return;
+    }
+
+    const isPasswordValid = await bcrypt.compare(currentPassword, user.senha);
+    if (!isPasswordValid) {
+      res.status(401).json({ success: false, message: 'Senha atual incorreta.' });
+      return;
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 12);
+
+    await prisma.user.update({
+      where: { id: req.user?.id },
+      data: { senha: hashedPassword },
+    });
+
+    res.json({ success: true, message: 'Senha alterada com sucesso!' });
+  } catch (error) {
+    console.error('Erro ao alterar senha do usuário:', error);
+    res.status(500).json({ success: false, message: 'Erro interno do servidor.' });
   }
 };
